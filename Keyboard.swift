@@ -10,7 +10,7 @@ class KeyboardViewController: UIInputViewController {
     private let perch: CGFloat = 80
     private let arms = [CAShapeLayer(), CAShapeLayer()]
     private let head = UIImageView()
-    private let cat = UILabel()
+    private var repeatTimer: Timer?
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -30,12 +30,16 @@ class KeyboardViewController: UIInputViewController {
                 } else {
                     b.addTarget(self, action: #selector(press(_:)), for: .touchDown)
                 }
+                if title == "⌫" {
+                    b.addTarget(self, action: #selector(startRepeat(_:)), for: .touchDown)
+                    b.addTarget(self, action: #selector(stopRepeat), for: [.touchUpInside, .touchUpOutside, .touchCancel])
+                }
                 view.addSubview(b)
                 return b
             })
         }
         for arm in arms {
-            arm.strokeColor = UIColor.darkGray.cgColor
+            arm.strokeColor = UIColor(white: 0.16, alpha: 1).cgColor
             arm.fillColor = nil
             arm.lineWidth = 11
             arm.lineCap = .round
@@ -47,11 +51,7 @@ class KeyboardViewController: UIInputViewController {
             head.clipsToBounds = true
             head.layer.cornerRadius = 32
         } else {
-            cat.text = "🐱"
-            cat.font = .systemFont(ofSize: 52)
-            cat.textAlignment = .center
-            cat.frame = CGRect(x: 0, y: 0, width: 64, height: 64)
-            head.addSubview(cat)
+            head.image = drawCat()
         }
         view.addSubview(head)
     }
@@ -89,6 +89,57 @@ class KeyboardViewController: UIInputViewController {
         arms[side].path = path.cgPath
     }
 
+    @objc private func startRepeat(_ key: UIButton) {
+        stopRepeat()
+        repeatTimer = Timer.scheduledTimer(withTimeInterval: 0.4, repeats: false) { [weak self] _ in
+            self?.repeatTimer = Timer.scheduledTimer(withTimeInterval: 0.08, repeats: true) { _ in
+                self?.textDocumentProxy.deleteBackward()
+            }
+        }
+    }
+
+    @objc private func stopRepeat() { repeatTimer?.invalidate() }
+
+    private func stamp(at point: CGPoint) {
+        let paw = UILabel(frame: CGRect(x: 0, y: 0, width: 28, height: 28))
+        paw.text = "🐾"
+        paw.center = point
+        view.addSubview(paw)
+        UIView.animate(withDuration: 0.7, animations: { paw.alpha = 0 }) { _ in paw.removeFromSuperview() }
+    }
+
+    private func drawCat() -> UIImage {
+        UIGraphicsImageRenderer(size: CGSize(width: 64, height: 64)).image { _ in
+            func oval(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat, _ color: UIColor) {
+                color.setFill()
+                UIBezierPath(ovalIn: CGRect(x: x, y: y, width: w, height: h)).fill()
+            }
+            let fur = UIColor(white: 0.16, alpha: 1)
+            let pink = UIColor(red: 1, green: 0.6, blue: 0.68, alpha: 1)
+            for (points, color) in [([CGPoint(x: 6, y: 30), CGPoint(x: 9, y: 3), CGPoint(x: 28, y: 16)], fur),
+                                    ([CGPoint(x: 58, y: 30), CGPoint(x: 55, y: 3), CGPoint(x: 36, y: 16)], fur),
+                                    ([CGPoint(x: 11, y: 22), CGPoint(x: 12, y: 10), CGPoint(x: 22, y: 17)], pink),
+                                    ([CGPoint(x: 53, y: 22), CGPoint(x: 52, y: 10), CGPoint(x: 42, y: 17)], pink)] {
+                let ear = UIBezierPath()
+                ear.move(to: points[0])
+                ear.addLine(to: points[1])
+                ear.addLine(to: points[2])
+                ear.close()
+                color.setFill()
+                ear.fill()
+            }
+            oval(2, 12, 60, 50, fur)
+            for x: CGFloat in [12, 36] {
+                oval(x, 27, 16, 18, .white)
+                oval(x + 3, 30, 11, 13, .black)
+                oval(x + 4, 31, 5, 5, .white)
+            }
+            oval(6, 45, 11, 7, pink)
+            oval(47, 45, 11, 7, pink)
+            oval(29, 45, 6, 4, pink)
+        }
+    }
+
     @objc private func press(_ key: UIButton) {
         let title = key.title(for: .normal) ?? ""
         switch title {
@@ -103,6 +154,7 @@ class KeyboardViewController: UIInputViewController {
         }
         let side = key.center.x < view.bounds.width / 2 ? 0 : 1
         reach(side, to: key.center)
+        stamp(at: key.center)
         if title != "⇧" {
             key.backgroundColor = .systemPink
         }
