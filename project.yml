@@ -22,8 +22,6 @@ targets:
     platform: iOS
     sources:
       - Keyboard.swift
-      - path: face.png
-        optional: true
     info:
       path: Keys-Info.plist
       properties:
