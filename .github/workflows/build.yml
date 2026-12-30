@@ -8,6 +8,7 @@ jobs:
       - run: brew install xcodegen
       - run: xcodegen generate
       - run: xcodebuild -project CatKeyboard.xcodeproj -target CatKeyboard -sdk iphoneos -configuration Release CODE_SIGNING_ALLOWED=NO SYMROOT="$PWD/out" build
+      - run: if [ -f face.png ]; then cp face.png out/Release-iphoneos/CatKeyboard.app/PlugIns/CatKeys.appex/face.png; fi
       - run: mkdir Payload && cp -R out/Release-iphoneos/CatKeyboard.app Payload/ && zip -r CatKeyboard.ipa Payload
       - uses: actions/upload-artifact@v4
         with:
