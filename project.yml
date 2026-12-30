@@ -22,6 +22,7 @@ targets:
     platform: iOS
     sources:
       - Keyboard.swift
+      - dict.txt
     info:
       path: Keys-Info.plist
       properties:
