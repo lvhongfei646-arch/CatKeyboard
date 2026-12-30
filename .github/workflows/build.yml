@@ -2,7 +2,11 @@ name: build
 on: [push, workflow_dispatch]
 jobs:
   ipa:
-    runs-on: macos-15-intel
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, macos-15, macos-15-intel, macos-26-intel]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - run: brew install xcodegen
@@ -12,5 +16,5 @@ jobs:
       - run: mkdir Payload && cp -R out/Release-iphoneos/CatKeyboard.app Payload/ && zip -r CatKeyboard.ipa Payload
       - uses: actions/upload-artifact@v4
         with:
-          name: CatKeyboard
+          name: CatKeyboard-${{ matrix.os }}
           path: CatKeyboard.ipa
